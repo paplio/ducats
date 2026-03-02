@@ -20,3 +20,5 @@ def test_api_endpoints_shape() -> None:
         assert client.get("/api/trades").status_code == 200
         assert client.get("/api/lab").status_code == 200
         assert client.get("/api/settings").status_code == 200
+        assert client.get("/api/market/instruments").status_code == 200
+        assert client.get("/api/market/features/latest").status_code == 200

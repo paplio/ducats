@@ -2,10 +2,12 @@ from __future__ import annotations
 
 from ducats.adapters.broker.paper import PaperBroker
 from ducats.adapters.db.repository import TradingRepository
+from ducats.adapters.market_data.ingestion import MarketDataIngestionService
 from ducats.adapters.market_data.provider import StaticMarketDataProvider
 from ducats.application.execution_engine import ExecutionEngine
 from ducats.application.risk_engine import RiskEngine
 from ducats.application.strategy_lab import StrategyLab
+from ducats.domain.market_data import InstrumentDefinition
 from ducats.domain.strategy import DummyMomentumStrategy
 
 
@@ -14,10 +16,24 @@ class TradingService:
         self.repository = repository
         self.strategy = DummyMomentumStrategy()
         self.market_data = StaticMarketDataProvider(price_map={"NSE:NIFTY": 22500.0})
+        self.market_ingestion = MarketDataIngestionService(repository)
         self.risk_engine = RiskEngine()
         self.execution_engine = ExecutionEngine(PaperBroker(), repository)
 
     def run_smoke_trade(self) -> dict[str, str | float | bool]:
+        self.repository.save_instruments(
+            [
+                InstrumentDefinition(
+                    exchange="NSE",
+                    tradingsymbol="NSE:NIFTY",
+                    instrument_token=256265,
+                    lot_size=65,
+                    tick_size=0.05,
+                    instrument_type="INDEX",
+                )
+            ]
+        )
+        self.market_ingestion.ingest_snapshot(self.market_data.get_quote_snapshot("NSE:NIFTY"))
         snapshot = self.market_data.get_snapshot("NSE:NIFTY")
         signal = self.strategy.on_market_data(snapshot)
         decision = self.risk_engine.validate_signal(

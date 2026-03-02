@@ -43,3 +43,21 @@ class SettingsResponse(BaseModel):
     max_daily_loss: float
     max_trades_per_day: int
     max_open_positions: int
+
+
+class InstrumentItem(BaseModel):
+    exchange: str
+    tradingsymbol: str
+    instrument_token: int
+    lot_size: int
+    tick_size: float
+    expiry: str | None
+    strike: float | None
+    instrument_type: str
+
+
+class FeatureItem(BaseModel):
+    symbol: str
+    mid_price: float
+    spread_bps: float
+    return_1: float

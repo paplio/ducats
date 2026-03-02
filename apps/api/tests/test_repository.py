@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from ducats.adapters.db.models import Base
 from ducats.adapters.db.repository import TradingRepository
 from ducats.domain.contracts import BacktestResult
+from ducats.domain.market_data import InstrumentDefinition
 
 
 def test_repository_saves_and_reads_overview_and_lab() -> None:
@@ -27,3 +28,17 @@ def test_repository_saves_and_reads_overview_and_lab() -> None:
             )
         )
         assert len(repo.latest_lab_results()) == 1
+
+        repo.save_instruments(
+            [
+                InstrumentDefinition(
+                    exchange="NSE",
+                    tradingsymbol="NSE:NIFTY",
+                    instrument_token=256265,
+                    lot_size=65,
+                    tick_size=0.05,
+                    instrument_type="INDEX",
+                )
+            ]
+        )
+        assert len(repo.list_instruments()) == 1

@@ -5,7 +5,15 @@ from sqlalchemy.orm import Session
 
 from ducats.adapters.db.repository import TradingRepository
 from ducats.adapters.db.session import get_db, init_db
-from ducats.api.schemas import LabItem, OverviewResponse, SettingsResponse, StrategyCard, TradeItem
+from ducats.api.schemas import (
+    FeatureItem,
+    InstrumentItem,
+    LabItem,
+    OverviewResponse,
+    SettingsResponse,
+    StrategyCard,
+    TradeItem,
+)
 from ducats.application.services import LabService, TradingService
 from ducats.config import settings
 
@@ -101,4 +109,35 @@ def get_settings() -> SettingsResponse:
         max_daily_loss=settings.max_daily_loss,
         max_trades_per_day=settings.max_trades_per_day,
         max_open_positions=settings.max_open_positions,
+    )
+
+
+@app.get("/api/market/instruments", response_model=list[InstrumentItem])
+def get_instruments(db: Session = Depends(get_db)) -> list[InstrumentItem]:
+    rows = TradingRepository(db).list_instruments(limit=100)
+    return [
+        InstrumentItem(
+            exchange=row.exchange,
+            tradingsymbol=row.tradingsymbol,
+            instrument_token=row.instrument_token,
+            lot_size=row.lot_size,
+            tick_size=row.tick_size,
+            expiry=row.expiry,
+            strike=row.strike,
+            instrument_type=row.instrument_type,
+        )
+        for row in rows
+    ]
+
+
+@app.get("/api/market/features/latest", response_model=FeatureItem | None)
+def get_latest_feature(symbol: str = "NSE:NIFTY", db: Session = Depends(get_db)) -> FeatureItem | None:
+    row = TradingRepository(db).latest_feature_vector(symbol)
+    if row is None:
+        return None
+    return FeatureItem(
+        symbol=row.symbol,
+        mid_price=row.mid_price,
+        spread_bps=row.spread_bps,
+        return_1=row.return_1,
     )

@@ -47,3 +47,44 @@ class LabResult(Base):
     max_drawdown: Mapped[float] = mapped_column(Float)
     promoted: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class InstrumentRecord(Base):
+    __tablename__ = "instruments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    exchange: Mapped[str] = mapped_column(String(16), index=True)
+    tradingsymbol: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    instrument_token: Mapped[int] = mapped_column(Integer, index=True)
+    lot_size: Mapped[int] = mapped_column(Integer)
+    tick_size: Mapped[float] = mapped_column(Float)
+    expiry: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    strike: Mapped[float | None] = mapped_column(Float, nullable=True)
+    instrument_type: Mapped[str] = mapped_column(String(32))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class MarketSnapshotRecord(Base):
+    __tablename__ = "market_snapshots"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    symbol: Mapped[str] = mapped_column(String(64), index=True)
+    ltp: Mapped[float] = mapped_column(Float)
+    bid: Mapped[float] = mapped_column(Float)
+    ask: Mapped[float] = mapped_column(Float)
+    oi: Mapped[int] = mapped_column(Integer)
+    volume: Mapped[int] = mapped_column(Integer)
+    timestamp: Mapped[datetime] = mapped_column(DateTime, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class FeatureVectorRecord(Base):
+    __tablename__ = "feature_vectors"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    symbol: Mapped[str] = mapped_column(String(64), index=True)
+    timestamp: Mapped[datetime] = mapped_column(DateTime, index=True)
+    mid_price: Mapped[float] = mapped_column(Float)
+    spread_bps: Mapped[float] = mapped_column(Float)
+    return_1: Mapped[float] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
