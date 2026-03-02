@@ -55,16 +55,9 @@ def get_overview(db: Session = Depends(get_db)) -> OverviewResponse:
 
 
 @app.get("/api/strategies", response_model=list[StrategyCard])
-def get_strategies() -> list[StrategyCard]:
-    return [
-        StrategyCard(
-            strategy_id="dummy_momentum_v1",
-            objective="Smoke-test paper execution and P&L persistence",
-            status="ACTIVE",
-            potential_payoff="Configurable directional upside with capped premium risk",
-            risk_limits="Max loss/trade, max daily loss, max positions",
-        )
-    ]
+def get_strategies(db: Session = Depends(get_db)) -> list[StrategyCard]:
+    strategies = TradingService(TradingRepository(db)).list_strategies()
+    return [StrategyCard(**item) for item in strategies]
 
 
 @app.get("/api/trades", response_model=list[TradeItem])
