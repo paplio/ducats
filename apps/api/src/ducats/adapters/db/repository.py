@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import datetime
+
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
@@ -8,10 +10,11 @@ from ducats.adapters.db.models import (
     InstrumentRecord,
     LabResult,
     MarketSnapshotRecord,
+    OrderRecord,
     OverviewSnapshot,
     TradeRecord,
 )
-from ducats.domain.contracts import BacktestResult, StrategySignal
+from ducats.domain.contracts import BacktestResult, Order, OrderStatus, StrategySignal
 from ducats.domain.market_data import FeatureVector, InstrumentDefinition, MarketDataSnapshot
 
 
@@ -150,3 +153,49 @@ class TradingRepository:
             .limit(1)
         )
         return self.db.execute(stmt).scalar_one_or_none()
+
+    def save_order(self, order: Order) -> None:
+        existing = self.db.execute(select(OrderRecord).where(OrderRecord.order_id == order.order_id).limit(1)).scalar_one_or_none()
+        if existing is None:
+            self.db.add(
+                OrderRecord(
+                    order_id=order.order_id,
+                    trade_id=order.trade_id,
+                    symbol=order.symbol,
+                    side=order.side.value,
+                    quantity=order.quantity,
+                    filled_quantity=order.filled_quantity,
+                    avg_price=order.avg_price,
+                    status=order.status.value,
+                    created_at=order.created_at,
+                    updated_at=datetime.utcnow(),
+                )
+            )
+        else:
+            existing.trade_id = order.trade_id
+            existing.symbol = order.symbol
+            existing.side = order.side.value
+            existing.quantity = order.quantity
+            existing.filled_quantity = order.filled_quantity
+            existing.avg_price = order.avg_price
+            existing.status = order.status.value
+            existing.updated_at = datetime.utcnow()
+        self.db.commit()
+
+    def get_order(self, order_id: str) -> OrderRecord | None:
+        stmt = select(OrderRecord).where(OrderRecord.order_id == order_id).limit(1)
+        return self.db.execute(stmt).scalar_one_or_none()
+
+    def list_open_orders(self) -> list[OrderRecord]:
+        stmt = select(OrderRecord).where(OrderRecord.status.in_([OrderStatus.PENDING.value, OrderStatus.PARTIAL.value]))
+        return list(self.db.execute(stmt).scalars().all())
+
+    def recent_orders(self, limit: int = 20) -> list[OrderRecord]:
+        stmt = select(OrderRecord).order_by(desc(OrderRecord.updated_at)).limit(limit)
+        return list(self.db.execute(stmt).scalars().all())
+
+    def count_trades_today(self) -> int:
+        now = datetime.utcnow()
+        start = datetime(now.year, now.month, now.day)
+        stmt = select(TradeRecord).where(TradeRecord.created_at >= start)
+        return len(list(self.db.execute(stmt).scalars().all()))

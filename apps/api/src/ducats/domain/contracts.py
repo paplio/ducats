@@ -86,6 +86,20 @@ class RiskDecision(BaseModel):
     reason: str
 
 
+class AccountState(BaseModel):
+    daily_pnl: float
+    open_positions: int
+    trades_today: int
+    kill_switch: bool = False
+
+
+class RiskLimits(BaseModel):
+    max_loss_per_trade: float
+    max_daily_loss: float
+    max_trades_per_day: int
+    max_open_positions: int
+
+
 class BacktestResult(BaseModel):
     experiment_id: str
     strategy_id: str

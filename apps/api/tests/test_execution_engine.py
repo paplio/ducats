@@ -28,6 +28,8 @@ def test_execution_engine_persists_trade() -> None:
         trades = repo.recent_trades()
         assert len(trades) == 1
         assert trades[0].trade_id == "t1"
+        persisted_order = repo.get_order("paper-000001")
+        assert persisted_order is not None
 
 
 def test_execution_engine_idempotent_trade_id() -> None:

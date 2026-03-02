@@ -3,7 +3,9 @@ from sqlalchemy.orm import Session
 
 from ducats.adapters.db.models import Base
 from ducats.adapters.db.repository import TradingRepository
-from ducats.domain.contracts import BacktestResult
+from datetime import datetime
+
+from ducats.domain.contracts import BacktestResult, Order, OrderSide, OrderStatus
 from ducats.domain.market_data import InstrumentDefinition
 
 
@@ -42,3 +44,19 @@ def test_repository_saves_and_reads_overview_and_lab() -> None:
             ]
         )
         assert len(repo.list_instruments()) == 1
+
+        repo.save_order(
+            Order(
+                order_id="o1",
+                trade_id="t1",
+                symbol="NSE:NIFTY",
+                side=OrderSide.BUY,
+                quantity=1,
+                filled_quantity=0,
+                avg_price=100,
+                status=OrderStatus.PENDING,
+                created_at=datetime.utcnow(),
+            )
+        )
+        assert repo.get_order("o1") is not None
+        assert len(repo.list_open_orders()) == 1

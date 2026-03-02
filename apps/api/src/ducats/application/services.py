@@ -9,6 +9,7 @@ from ducats.application.risk_engine import RiskEngine
 from ducats.application.strategy_lab import StrategyLab
 from ducats.application.strategy_registry import StrategyRegistry, build_default_registry
 from ducats.application.strategy_runtime import StrategyRuntime
+from ducats.domain.contracts import AccountState
 from ducats.domain.market_data import InstrumentDefinition
 from ducats.domain.strategy import StrategyContext
 
@@ -48,16 +49,22 @@ class TradingService:
         self.market_ingestion.ingest_snapshot(self.market_data.get_quote_snapshot("NSE:NIFTY"))
         snapshot = self.market_data.get_snapshot("NSE:NIFTY")
         signal = self.runtime.on_market_data(snapshot)
+        limits = self.risk_engine.build_default_limits()
         decision = self.risk_engine.validate_signal(
             signal=signal,
-            daily_pnl=0.0,
-            open_positions=0,
-            trades_today=0,
+            account_state=AccountState(
+                daily_pnl=0.0,
+                open_positions=0,
+                trades_today=self.repository.count_trades_today(),
+                kill_switch=False,
+            ),
+            limits=limits,
         )
         if not decision.allowed:
             return {"executed": False, "reason": decision.reason, "pnl": 0.0}
         trade_id = "trade-smoke-001"
         pnl = self.execution_engine.execute_signal(signal, trade_id=trade_id)
+        _ = self.execution_engine.reconcile()
         self.repository.save_overview(mode="paper", capital=20000.0, pnl=pnl, drawdown=0.0, kill_switch=False)
         return {"executed": True, "reason": "ok", "pnl": pnl}
 

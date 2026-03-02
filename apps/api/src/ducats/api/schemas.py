@@ -27,6 +27,17 @@ class TradeItem(BaseModel):
     pnl: float
 
 
+class OrderItem(BaseModel):
+    order_id: str
+    trade_id: str
+    symbol: str
+    side: str
+    quantity: int
+    filled_quantity: int
+    avg_price: float
+    status: str
+
+
 class LabItem(BaseModel):
     experiment_id: str
     strategy_id: str

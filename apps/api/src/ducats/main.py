@@ -9,6 +9,7 @@ from ducats.api.schemas import (
     FeatureItem,
     InstrumentItem,
     LabItem,
+    OrderItem,
     OverviewResponse,
     SettingsResponse,
     StrategyCard,
@@ -74,6 +75,24 @@ def get_trades(db: Session = Depends(get_db)) -> list[TradeItem]:
             pnl=t.pnl,
         )
         for t in trades
+    ]
+
+
+@app.get("/api/orders", response_model=list[OrderItem])
+def get_orders(db: Session = Depends(get_db)) -> list[OrderItem]:
+    rows = TradingRepository(db).recent_orders(limit=20)
+    return [
+        OrderItem(
+            order_id=row.order_id,
+            trade_id=row.trade_id,
+            symbol=row.symbol,
+            side=row.side,
+            quantity=row.quantity,
+            filled_quantity=row.filled_quantity,
+            avg_price=row.avg_price,
+            status=row.status,
+        )
+        for row in rows
     ]
 
 
