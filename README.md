@@ -10,19 +10,23 @@ Modular automated index options trading and research system with paper trading, 
 ## Monorepo layout
 - `apps/api`: trading backend, domain contracts, risk/execution engines, API routes
 - `apps/dashboard`: minimalist control dashboard
-- `docs`: blueprint and agent briefs
+- `docs`: blueprint, agent briefs, deployment guides
 - `scripts/ops`: bootstrap/deploy/backup/restore scripts for always-on host
 
 ## Run locally (containerized, cross-platform)
 Works on macOS/Windows/Linux with Docker Desktop.
 
 ```bash
+cp .env.example .env
 docker compose up -d --build
-open http://localhost:3000
+```
+
+Dashboard:
+```text
+http://localhost:3000
 ```
 
 API health check:
-
 ```bash
 curl http://localhost:8000/health
 ```
@@ -45,15 +49,34 @@ mypy src
 cd apps/dashboard
 npm install
 npm run test
+npm run build
 ```
 
-## Ops workflow (ROG Ally / Windows Docker host)
-- Bootstrap host: `scripts/ops/bootstrap.sh`
-- Deploy latest: `scripts/ops/deploy.sh`
-- Backup DB: `scripts/ops/backup.sh`
-- Restore DB: `scripts/ops/restore.sh <file.sql>`
+## Deploy on ROG Ally (Windows host)
+PowerShell flow on Ally:
+
+```powershell
+.\scripts\ops\windows\bootstrap.ps1
+.\scripts\ops\windows\deploy.ps1
+```
+
+Backup/restore:
+
+```powershell
+.\scripts\ops\windows\backup.ps1
+.\scripts\ops\windows\restore.ps1 -BackupFile C:\path\to\backup.sql
+```
+
+Detailed guide: `docs/rog-ally-deployment.md`
+
+## Deploy on Linux host
+
+```bash
+scripts/ops/bootstrap.sh
+scripts/ops/deploy.sh
+```
 
 ## Current vertical slice
 - Paper broker executes a dummy order intent on startup.
 - P&L is persisted in DB and exposed through `/api/overview`.
-- Dashboard renders one strategy card and current P&L.
+- Dashboard provides pages for overview, strategies, trades, lab, and settings.

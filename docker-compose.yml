@@ -1,12 +1,13 @@
 services:
   db:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
-      POSTGRES_DB: ducats
-      POSTGRES_USER: ducats
-      POSTGRES_PASSWORD: ducats
+      POSTGRES_DB: ${POSTGRES_DB:-ducats}
+      POSTGRES_USER: ${POSTGRES_USER:-ducats}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ducats}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - ducats-db:/var/lib/postgresql/data
     healthcheck:
@@ -19,26 +20,39 @@ services:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
     environment:
-      DUCATS_DATABASE_URL: postgresql+psycopg://ducats:ducats@db:5432/ducats
-      DUCATS_MODE: paper
-      DUCATS_KILL_SWITCH: "false"
+      DUCATS_DATABASE_URL: ${DUCATS_DATABASE_URL:-postgresql+psycopg://ducats:ducats@db:5432/ducats}
+      DUCATS_MODE: ${DUCATS_MODE:-paper}
+      DUCATS_KILL_SWITCH: ${DUCATS_KILL_SWITCH:-false}
     depends_on:
       db:
         condition: service_healthy
     ports:
-      - "8000:8000"
+      - "${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3).read()"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
 
   dashboard:
     build:
       context: .
       dockerfile: apps/dashboard/Dockerfile
+    restart: unless-stopped
     environment:
-      NEXT_PUBLIC_API_BASE_URL: http://api:8000
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://api:8000}
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     ports:
-      - "3000:3000"
+      - "${DASHBOARD_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/overview').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
 
 volumes:
   ducats-db:
