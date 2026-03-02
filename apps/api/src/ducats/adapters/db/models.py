@@ -61,7 +61,28 @@ class LabResult(Base):
     net_pnl: Mapped[float] = mapped_column(Float)
     sharpe: Mapped[float] = mapped_column(Float)
     max_drawdown: Mapped[float] = mapped_column(Float)
+    total_signals: Mapped[int] = mapped_column(Integer, default=0)
+    win_rate: Mapped[float] = mapped_column(Float, default=0.0)
+    status: Mapped[str] = mapped_column(String(24), default="COMPLETED")
+    requires_approval: Mapped[bool] = mapped_column(Boolean, default=True)
+    notes: Mapped[str] = mapped_column(String(512), default="")
+    config_json: Mapped[str] = mapped_column(String(2048), default="{}")
     promoted: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class PromotionProposalRecord(Base):
+    __tablename__ = "promotion_proposals"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    proposal_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    experiment_id: Mapped[str] = mapped_column(String(64), index=True)
+    strategy_id: Mapped[str] = mapped_column(String(64), index=True)
+    summary: Mapped[str] = mapped_column(String(1024))
+    risks: Mapped[str] = mapped_column(String(1024))
+    recommended_constraints: Mapped[str] = mapped_column(String(1024))
+    requires_human_approval: Mapped[bool] = mapped_column(Boolean, default=True)
+    status: Mapped[str] = mapped_column(String(24), default="PENDING_REVIEW")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
 

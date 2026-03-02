@@ -44,7 +44,23 @@ class LabItem(BaseModel):
     sharpe: float
     max_drawdown: float
     net_pnl: float
+    total_signals: int
+    win_rate: float
+    status: str
+    requires_approval: bool
+    notes: str
     promoted: bool
+
+
+class PromotionProposalItem(BaseModel):
+    proposal_id: str
+    experiment_id: str
+    strategy_id: str
+    summary: str
+    risks: str
+    recommended_constraints: str
+    requires_human_approval: bool
+    status: str
 
 
 class SettingsResponse(BaseModel):

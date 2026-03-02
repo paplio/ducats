@@ -11,6 +11,7 @@ from ducats.api.schemas import (
     LabItem,
     OrderItem,
     OverviewResponse,
+    PromotionProposalItem,
     SettingsResponse,
     StrategyCard,
     TradeItem,
@@ -106,9 +107,32 @@ def get_lab(db: Session = Depends(get_db)) -> list[LabItem]:
             sharpe=r.sharpe,
             max_drawdown=r.max_drawdown,
             net_pnl=r.net_pnl,
+            total_signals=r.total_signals,
+            win_rate=r.win_rate,
+            status=r.status,
+            requires_approval=r.requires_approval,
+            notes=r.notes,
             promoted=r.promoted,
         )
         for r in rows
+    ]
+
+
+@app.get("/api/lab/proposals", response_model=list[PromotionProposalItem])
+def get_lab_proposals(db: Session = Depends(get_db)) -> list[PromotionProposalItem]:
+    rows = TradingRepository(db).latest_promotion_proposals(limit=20)
+    return [
+        PromotionProposalItem(
+            proposal_id=row.proposal_id,
+            experiment_id=row.experiment_id,
+            strategy_id=row.strategy_id,
+            summary=row.summary,
+            risks=row.risks,
+            recommended_constraints=row.recommended_constraints,
+            requires_human_approval=row.requires_human_approval,
+            status=row.status,
+        )
+        for row in rows
     ]
 
 

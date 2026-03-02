@@ -106,4 +106,30 @@ class BacktestResult(BaseModel):
     sharpe: float
     max_drawdown: float
     net_pnl: float
+    total_signals: int = 0
+    win_rate: float = 0.0
+    status: str = "COMPLETED"
+    requires_approval: bool = True
+    notes: str = ""
+    config_json: str = "{}"
     promoted: bool = False
+
+
+class ReplayBacktestConfig(BaseModel):
+    strategy_id: str
+    symbol: str
+    max_signals: int = 20
+    entry_slippage_bps: float = 5.0
+    exit_slippage_bps: float = 5.0
+    created_by: str = "system"
+
+
+class PromotionProposal(BaseModel):
+    proposal_id: str
+    experiment_id: str
+    strategy_id: str
+    summary: str
+    risks: str
+    recommended_constraints: str
+    requires_human_approval: bool = True
+    status: str = "PENDING_REVIEW"

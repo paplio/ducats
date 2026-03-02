@@ -11,10 +11,17 @@ from ducats.adapters.db.models import (
     LabResult,
     MarketSnapshotRecord,
     OrderRecord,
+    PromotionProposalRecord,
     OverviewSnapshot,
     TradeRecord,
 )
-from ducats.domain.contracts import BacktestResult, Order, OrderStatus, StrategySignal
+from ducats.domain.contracts import (
+    BacktestResult,
+    Order,
+    OrderStatus,
+    PromotionProposal,
+    StrategySignal,
+)
 from ducats.domain.market_data import FeatureVector, InstrumentDefinition, MarketDataSnapshot
 
 
@@ -69,6 +76,12 @@ class TradingRepository:
                 net_pnl=result.net_pnl,
                 sharpe=result.sharpe,
                 max_drawdown=result.max_drawdown,
+                total_signals=result.total_signals,
+                win_rate=result.win_rate,
+                status=result.status,
+                requires_approval=result.requires_approval,
+                notes=result.notes,
+                config_json=result.config_json,
                 promoted=result.promoted,
             )
         )
@@ -76,6 +89,37 @@ class TradingRepository:
 
     def latest_lab_results(self, limit: int = 10) -> list[LabResult]:
         stmt = select(LabResult).order_by(desc(LabResult.created_at)).limit(limit)
+        return list(self.db.execute(stmt).scalars().all())
+
+    def save_promotion_proposal(self, proposal: PromotionProposal) -> None:
+        existing = self.db.execute(
+            select(PromotionProposalRecord).where(PromotionProposalRecord.proposal_id == proposal.proposal_id).limit(1)
+        ).scalar_one_or_none()
+        if existing is None:
+            self.db.add(
+                PromotionProposalRecord(
+                    proposal_id=proposal.proposal_id,
+                    experiment_id=proposal.experiment_id,
+                    strategy_id=proposal.strategy_id,
+                    summary=proposal.summary,
+                    risks=proposal.risks,
+                    recommended_constraints=proposal.recommended_constraints,
+                    requires_human_approval=proposal.requires_human_approval,
+                    status=proposal.status,
+                )
+            )
+        else:
+            existing.experiment_id = proposal.experiment_id
+            existing.strategy_id = proposal.strategy_id
+            existing.summary = proposal.summary
+            existing.risks = proposal.risks
+            existing.recommended_constraints = proposal.recommended_constraints
+            existing.requires_human_approval = proposal.requires_human_approval
+            existing.status = proposal.status
+        self.db.commit()
+
+    def latest_promotion_proposals(self, limit: int = 10) -> list[PromotionProposalRecord]:
+        stmt = select(PromotionProposalRecord).order_by(desc(PromotionProposalRecord.created_at)).limit(limit)
         return list(self.db.execute(stmt).scalars().all())
 
     def save_instruments(self, instruments: list[InstrumentDefinition]) -> None:
@@ -132,6 +176,15 @@ class TradingRepository:
             .limit(1)
         )
         return self.db.execute(stmt).scalar_one_or_none()
+
+    def list_market_snapshots(self, symbol: str, limit: int = 500) -> list[MarketSnapshotRecord]:
+        stmt = (
+            select(MarketSnapshotRecord)
+            .where(MarketSnapshotRecord.symbol == symbol)
+            .order_by(MarketSnapshotRecord.timestamp.asc())
+            .limit(limit)
+        )
+        return list(self.db.execute(stmt).scalars().all())
 
     def save_feature_vector(self, feature: FeatureVector) -> None:
         self.db.add(
