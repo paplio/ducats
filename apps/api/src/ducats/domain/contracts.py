@@ -1,0 +1,95 @@
+from __future__ import annotations
+
+from datetime import datetime
+from enum import Enum
+
+from pydantic import BaseModel, Field
+
+
+class TradeIntent(str, Enum):
+    NONE = "NONE"
+    ENTER = "ENTER"
+    EXIT = "EXIT"
+    MODIFY = "MODIFY"
+
+
+class OrderSide(str, Enum):
+    BUY = "BUY"
+    SELL = "SELL"
+
+
+class OrderType(str, Enum):
+    LIMIT = "LIMIT"
+    MARKET = "MARKET"
+    SL = "SL"
+    SLM = "SL-M"
+
+
+class StrategySignal(BaseModel):
+    strategy_id: str
+    trade_intent: TradeIntent
+    symbol: str
+    side: OrderSide
+    quantity: int
+    limit_price: float
+    max_loss_inr: float = Field(ge=0)
+    rationale: str
+
+
+class OrderIntent(BaseModel):
+    trade_id: str
+    symbol: str
+    side: OrderSide
+    quantity: int
+    order_type: OrderType
+    limit_price: float
+
+
+class OrderStatus(str, Enum):
+    PENDING = "PENDING"
+    PARTIAL = "PARTIAL"
+    FILLED = "FILLED"
+    REJECTED = "REJECTED"
+
+
+class Order(BaseModel):
+    order_id: str
+    trade_id: str
+    symbol: str
+    side: OrderSide
+    quantity: int
+    filled_quantity: int
+    avg_price: float
+    status: OrderStatus
+    created_at: datetime
+
+
+class Fill(BaseModel):
+    order_id: str
+    trade_id: str
+    symbol: str
+    quantity: int
+    price: float
+    timestamp: datetime
+
+
+class Position(BaseModel):
+    symbol: str
+    quantity: int
+    avg_price: float
+    unrealized_pnl: float
+    realized_pnl: float
+
+
+class RiskDecision(BaseModel):
+    allowed: bool
+    reason: str
+
+
+class BacktestResult(BaseModel):
+    experiment_id: str
+    strategy_id: str
+    sharpe: float
+    max_drawdown: float
+    net_pnl: float
+    promoted: bool = False
